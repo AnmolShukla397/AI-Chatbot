@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>AI Assistant</title>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:#0f172a;
+color:white;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+}
+
+.container{
+width:900px;
+height:90vh;
+background:#020617;
+border-radius:12px;
+display:flex;
+flex-direction:column;
+}
+
+.header{
+padding:20px;
+border-bottom:1px solid #1e293b;
+font-size:20px;
+font-weight:bold;
+}
+
+.chatbox{
+flex:1;
+padding:20px;
+overflow-y:auto;
+}
+
+.message{
+padding:14px;
+margin-bottom:12px;
+border-radius:10px;
+max-width:70%;
+line-height:1.6;
+}
+
+.user{
+background:#2563eb;
+margin-left:auto;
+}
+
+.bot{
+background:#1e293b;
+}
+
+.bot pre{
+background:#020617;
+padding:10px;
+border-radius:6px;
+overflow-x:auto;
+}
+
+.bot code{
+background:#020617;
+padding:2px 4px;
+border-radius:4px;
+}
+
+.input-area{
+display:flex;
+padding:15px;
+border-top:1px solid #1e293b;
+}
+
+input{
+flex:1;
+padding:12px;
+border:none;
+border-radius:8px;
+background:#0f172a;
+color:white;
+outline:none;
+}
+
+button{
+margin-left:10px;
+padding:12px 18px;
+background:#2563eb;
+border:none;
+color:white;
+border-radius:8px;
+cursor:pointer;
+}
+
+button:hover{
+background:#1d4ed8;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+AI Assistant
+</div>
+
+<div id="chatbox" class="chatbox">
+<div class="message bot">Hello 👋 Ask me anything.</div>
+</div>
+
+<div class="input-area">
+<input id="input" placeholder="Type a message..." />
+<button onclick="sendMessage()">Send</button>
+</div>
+
+</div>
+
+<script>
+
+const input=document.getElementById("input")
+const chatbox=document.getElementById("chatbox")
+
+input.addEventListener("keydown",function(e){
+if(e.key==="Enter"){
+sendMessage()
+}
+})
+
+function addUserMessage(text){
+
+const msg=document.createElement("div")
+msg.className="message user"
+msg.textContent=text
+
+chatbox.appendChild(msg)
+
+chatbox.scrollTop=chatbox.scrollHeight
+}
+
+function addBotMessage(){
+
+const msg=document.createElement("div")
+msg.className="message bot"
+msg.innerHTML=""
+
+chatbox.appendChild(msg)
+
+chatbox.scrollTop=chatbox.scrollHeight
+
+return msg
+}
+
+async function sendMessage(){
+
+const text=input.value.trim()
+
+if(!text) return
+
+addUserMessage(text)
+
+input.value=""
+
+const botMsg=addBotMessage()
+
+const response=await fetch("/chat",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({message:text})
+})
+
+const reader=response.body.getReader()
+const decoder=new TextDecoder()
+
+let fullText=""
+
+while(true){
+
+const {done,value}=await reader.read()
+
+if(done) break
+
+const chunk=decoder.decode(value)
+
+fullText+=chunk
+
+botMsg.innerHTML=marked.parse(fullText)
+
+chatbox.scrollTop=chatbox.scrollHeight
+}
+
+}
+
+</script>
+
+</body>
+</html>
